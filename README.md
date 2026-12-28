@@ -4,6 +4,18 @@
 
 **[打开在线工具 ↗](https://sxm18224469698-afk.github.io/jinlan-frame-studio/)**　·　[PPT 应用示例](#ppt-应用示例)　·　[图片套框](#图片套框)　·　[录屏剪辑](#录屏剪辑)　·　[常见问题](#常见问题)
 
+## 44 秒产品演示
+
+从上传截图、生成手机和电脑套框，到下载 PNG 并插入 PPT，完整流程一目了然。
+
+[![点击观看 44 秒双端套框演示](./Jinlan-Frame-Studio-cover.png)](https://sxm18224469698-afk.github.io/jinlan-frame-studio/Jinlan-Frame-Studio-44s-1080p.mp4)
+
+[▶ 点击在线播放演示视频](https://sxm18224469698-afk.github.io/jinlan-frame-studio/Jinlan-Frame-Studio-44s-1080p.mp4)　·　[查看或下载 MP4](./Jinlan-Frame-Studio-44s-1080p.mp4)
+
+视频录制于此前版本，界面按钮名称可能与当前版本不同；示例数据为虚构。
+
+
+
 ## 同一份周报，两种展示方式
 
 <p align="center">
