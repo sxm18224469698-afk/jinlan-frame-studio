@@ -42,7 +42,7 @@
 <div><div class="row"><h2 style="margin:0">待处理 <span id="count" class="small">0</span></h2><button id="clear" class="textbutton" disabled>清空</button></div><div id="queue" class="queue" style="margin-top:9px"><div class="small">添加素材后在这里切换。</div></div></div>
 <div class="rule"></div>
 
-<div class="actions"><button id="png" class="button primary" disabled>下载当前 PNG</button><button id="batch" class="button" disabled>批量下载图片（ZIP）</button><button id="cancel" class="button" hidden>取消视频导出</button></div>
+<div class="actions"><button id="png" class="button primary" disabled>下载透明 PNG</button><button id="batch" class="button" disabled>批量下载图片（ZIP）</button><button id="cancel" class="button" hidden>取消视频导出</button></div>
 <div id="status" class="status" role="status">选择一张图片或一段视频开始。</div>
 </section>
 <section class="panel preview">
@@ -63,7 +63,7 @@
 </div>
 <div class="footer">PNG 设备外透明 · 手机长屏截图与录屏自动适配 · 手机横图上下留白 · 电脑竖图左右留白</div>
 </main>
-<dialog id="saveBox"><h2>文件已生成</h2><p id="fileLabel"></p><p id="keepAlpha" hidden style="font-size:13px;color:#54617a">设备外侧已透明。请点「下载文件」保存 PNG 原件，避免截图或转成 JPG。</p><img id="savedImg" alt="套框预览" hidden><button id="shareFile" class="button primary">分享或保存到相册</button><a id="saveFile" class="button">下载文件</a><button id="closeBox" class="button">关闭</button></dialog><script>
+<dialog id="saveBox"><h2>文件已生成</h2><p id="fileLabel"></p><p id="keepAlpha" hidden style="font-size:13px;color:#54617a">设备外侧已透明。请点「下载透明 PNG 原件」保存图片，避免截图或转成 JPG。</p><img id="savedImg" alt="套框预览" hidden><button id="shareFile" class="button primary">分享或保存到相册</button><a id="saveFile" class="button">下载文件</a><button id="closeBox" class="button">关闭</button></dialog><script>
 'use strict';
 const $=id=>document.getElementById(id);let W=762,H=1536, SX=30,SY=24,SW=704,SH=1488;
 const canvas=$('canvas'),ctx=canvas.getContext('2d');const phoneFrame=new Image(), laptopFrame=new Image();let frame=phoneFrame,device='phone';
@@ -163,7 +163,7 @@ function suffix(){return device==='laptop'?'_电脑框':'_手机框'}
 
 function getCurrent(){return queue[selected]}
 function supportedMP4(){if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return'';return ['video/mp4;codecs=avc1.420028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x))||''}
-function updateActions(){const i=getCurrent(),isVideo=i?.kind==='video';ui.png.disabled=busy||!i||!(media||fallbackFrame);ui.png.textContent=device==='phone'?(isVideo?'下载当前帧透明 PNG':'下载透明 PNG'):(isVideo?'下载当前帧 PNG':'下载当前 PNG');syncCut();ui.batch.disabled=busy||!queue.some(x=>x.kind==='image');ui.clear.disabled=busy||!queue.length;ui.files.disabled=busy;ui.play.disabled=busy||!(media instanceof HTMLVideoElement);ui.seek.disabled=busy||!(media instanceof HTMLVideoElement);ui.cancel.hidden=!busy||!isVideo||localBackend;ui.videoControls.hidden=!isVideo||!(media instanceof HTMLVideoElement);ui.outMeta.textContent=W+' × '+H+' px';$('phone').disabled=$('laptop').disabled=busy;if(!frame.naturalWidth)ui.png.disabled=ui.batch.disabled=ui.mp4.disabled=true;ui.empty.hidden=!!(media||fallbackFrame);ui.empty.innerHTML=i?'等待素材预览':'拖入素材<br>即可预览';}
+function updateActions(){const i=getCurrent(),isVideo=i?.kind==='video';ui.png.disabled=busy||!i||!(media||fallbackFrame);ui.png.textContent=isVideo?'下载当前帧透明 PNG':'下载透明 PNG';syncCut();ui.batch.disabled=busy||!queue.some(x=>x.kind==='image');ui.clear.disabled=busy||!queue.length;ui.files.disabled=busy;ui.play.disabled=busy||!(media instanceof HTMLVideoElement);ui.seek.disabled=busy||!(media instanceof HTMLVideoElement);ui.cancel.hidden=!busy||!isVideo||localBackend;ui.videoControls.hidden=!isVideo||!(media instanceof HTMLVideoElement);ui.outMeta.textContent=W+' × '+H+' px';$('phone').disabled=$('laptop').disabled=busy;if(!frame.naturalWidth)ui.png.disabled=ui.batch.disabled=ui.mp4.disabled=true;ui.empty.hidden=!!(media||fallbackFrame);ui.empty.innerHTML=i?'等待素材预览':'拖入素材<br>即可预览';}
 function setBusy(on){busy=on;leftCut.disabled=rightCut.disabled=$('resetCut').disabled=on;updateActions();renderQueue()}
 function renderQueue(){ui.count.textContent=String(queue.length);ui.count.toggleAttribute('data-zero',!queue.length);ui.queue.replaceChildren();if(!queue.length){const el=document.createElement('div');el.className='small';el.textContent='添加素材后在这里切换。';ui.queue.append(el);return}queue.forEach((it,ix)=>{const el=document.createElement('div');el.className='item'+(ix===selected?' sel':'');el.tabIndex=0;el.role='button';el.setAttribute('aria-label','预览 '+it.file.name);const kind=document.createElement('span');kind.className='type';kind.textContent=it.kind==='video'?'视频':'图片';const nm=document.createElement('span');nm.className='filename';nm.textContent=it.file.name;nm.title=it.file.name;const del=document.createElement('button');del.className='remove';del.textContent='×';del.setAttribute('aria-label','移除 '+it.file.name);del.disabled=busy;del.onclick=e=>{e.stopPropagation();if(!busy)removeFile(ix)};el.onclick=()=>{if(!busy)select(ix)};el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();if(!busy)select(ix)}};el.append(kind,nm,del);ui.queue.append(el)})}
 function addFiles(list){if(busy)return;let start=queue.length;for(const file of list){let kind=fileKind(file);if(kind)queue.push({file,kind,url:URL.createObjectURL(file)})}renderQueue();if(queue.length>start)select(start);else status('没有识别出支持的图片或视频格式。','error');updateActions()}
@@ -297,19 +297,19 @@ const mobile=matchMedia('(pointer:coarse), (max-width:800px)').matches;
 function download(blob,name){
 if(mobile){
  const dlg=$('saveBox'),link=$('saveFile'),share=$('shareFile'),pic=$('savedImg');
- const isPhonePNG=device==='phone'&&blob.type==='image/png';
+ const isPNG=blob.type==='image/png',isPhonePNG=device==='phone'&&isPNG;
  dlg.classList.toggle('phone-png',isPhonePNG);
- link.textContent=isPhonePNG?'下载透明 PNG 原件':'下载文件';
+ link.textContent=isPNG?'下载透明 PNG 原件':'下载文件';
  link.classList.toggle('primary',isPhonePNG);
  share.classList.toggle('primary',!isPhonePNG);
- $('keepAlpha').textContent=isPhonePNG?'方格表示透明区域。请下载 PNG 原件后插入 PPT，避免截图或转存成 JPG。':'设备外侧已透明。请点「下载文件」保存 PNG 原件，避免截图或转成 JPG。';
+ $('keepAlpha').textContent=isPhonePNG?'方格表示透明区域。请下载 PNG 原件后插入 PPT，避免截图或转存成 JPG。':'设备外侧已透明。请点「下载透明 PNG 原件」保存图片，避免截图或转成 JPG。';
  const url=URL.createObjectURL(blob),file=new File([blob],name,{type:blob.type.split(';')[0]});
  link.href=url;link.download=name;$('fileLabel').textContent=name;
  pic.hidden=!file.type.startsWith('image/');$('keepAlpha').hidden=pic.hidden;if(!pic.hidden)pic.src=url;
  share.hidden=true;try{share.hidden=!navigator.share||!navigator.canShare?.({files:[file]})}catch{}
  share.textContent=name.endsWith('.zip')?'分享文件':'分享或保存到相册';
  if(isPhonePNG)share.textContent='分享 PNG 或存储到文件';
- share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('fileLabel').textContent=isPhonePNG?'请点「下载透明 PNG 原件」。':'请使用下方的下载文件按钮。'}};
+ share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('fileLabel').textContent=isPNG?'请点「下载透明 PNG 原件」。':'请使用下方的下载文件按钮。'}};
  $('closeBox').onclick=()=>dlg.close();dlg.onclose=()=>{pic.removeAttribute('src');link.removeAttribute('href');share.onclick=null;setTimeout(()=>URL.revokeObjectURL(url),60000)};
  dlg.showModal();return
 }
