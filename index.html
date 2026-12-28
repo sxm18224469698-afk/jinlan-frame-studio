@@ -24,6 +24,12 @@
 .layout{display:flex;flex-direction:column;gap:12px}.control{display:contents}.control>div{background:white;border-radius:14px;padding:13px;min-width:0}.control>.rule{display:none}.preview{order:3}.actions{order:5}#status{order:4}.control>div:nth-child(3){order:2}.control>div:nth-child(3):has(#count[data-zero]){display:none}
 #drop{padding:10px;min-height:0;gap:4px}#drop .small:first-of-type{display:none}#drop .plus{font-size:24px;line-height:1}.headline{margin:12px 0}.headline h1{font-size:21px}.headline p{font-size:13px}.preview-area{min-height:160px;padding:12px}.preview-area canvas:not(.wide){height:min(42vh,390px)}.preview-area canvas.wide{max-height:40vh}#strip{margin-inline:26px}#strip button{width:26px}#videoControls{padding:12px}#mp4{width:100%}.button,#devices button{min-height:44px}#queue{max-height:112px}#time{font-size:11px}#status{overflow-wrap:anywhere}body{padding-bottom:env(safe-area-inset-bottom)}.footer{flex-wrap:wrap}
 }
+#saveBox.phone-png #savedImg{background:repeating-conic-gradient(#dde3ec 0 25%,#f6f8fb 0 50%) 0 0/16px 16px}
+#saveBox.phone-png{display:none}
+#saveBox.phone-png[open]{display:flex;flex-direction:column;max-height:90vh;overflow:auto}
+#saveBox.phone-png #saveFile{order:1}
+#saveBox.phone-png #shareFile{order:2}
+#saveBox.phone-png #closeBox{order:3}
 </style>
 </head>
 <body>
@@ -69,7 +75,12 @@ function fileKind(f){if(f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm|mkv)$/
 function nameOf(f){return f.name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|]/g,'_')||'素材'}
 function stopPreview(){cancelAnimationFrame(raf);if(media instanceof HTMLVideoElement)media.pause();media=null;fallbackFrame=null}
 function dims(m){return m instanceof HTMLVideoElement?[m.videoWidth,m.videoHeight]:[m.naturalWidth,m.naturalHeight]}
-function draw(target,m){
+function clipPhoneInterior(c,outH){
+ const l=19,t=14,r=744,b=outH-14,R=114;
+ c.beginPath();c.moveTo(l+R,t);c.arcTo(r,t,r,b,R);c.arcTo(r,b,l,b,R);
+ c.arcTo(l,b,l,t,R);c.arcTo(l,t,r,t,R);c.closePath();c.clip();
+}
+function draw(target,m,outline=false){
 const pc=device==='laptop',fw=pc?1500:762,fh=pc?906:1536;
 let x=pc?166:30,y=pc?22:24,w=pc?1168:704,h=pc?766:1488;
 const [iw,ih]=m?dims(m):[w,h];
@@ -77,6 +88,7 @@ const landscape=!pc&&iw>ih&&ih>0;
 const ratio=iw>0?ih/iw:0;
 const screenLike=!pc&&!!m&&ratio>=1.90&&ratio<=2.40;
 if(screenLike)h=2*Math.ceil(w*ratio/2);
+if(!pc&&outline)h=target.height-2*y;
 const outW=fw,outH=pc?fh:h+2*y;
 if(target===canvas)canvas.classList.toggle('wide',pc);
 if(target.width!==outW)target.width=outW;if(target.height!==outH)target.height=outH;
@@ -110,10 +122,8 @@ if(pc){
 else{
  // Clip behind the phone's bezel, including on tall screens. Never key out the user's pixels.
  c.save();
- const l=19,t=14,r=744,b=outH-14,R=114;
- c.beginPath();c.moveTo(l+R,t);c.arcTo(r,t,r,b,R);c.arcTo(r,b,l,b,R);
- c.arcTo(l,b,l,t,R);c.arcTo(l,t,r,t,R);c.closePath();c.clip();
- c.fillStyle=m&&!landscape?'#000':'#fff';c.fillRect(l,t,r-l,b-t);
+ clipPhoneInterior(c,outH);
+ c.fillStyle=m&&!landscape?'#000':'#fff';c.fillRect(0,0,outW,outH);
 }
 if(pc&&m&&ih>iw&&iw>0){
  const dw=h*iw/ih;
@@ -153,7 +163,7 @@ function suffix(){return device==='laptop'?'_电脑框':'_手机框'}
 
 function getCurrent(){return queue[selected]}
 function supportedMP4(){if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return'';return ['video/mp4;codecs=avc1.420028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x))||''}
-function updateActions(){const i=getCurrent(),isVideo=i?.kind==='video';ui.png.disabled=busy||!i||!(media||fallbackFrame);ui.png.textContent=isVideo?'下载当前帧 PNG':'下载当前 PNG';syncCut();ui.batch.disabled=busy||!queue.some(x=>x.kind==='image');ui.clear.disabled=busy||!queue.length;ui.files.disabled=busy;ui.play.disabled=busy||!(media instanceof HTMLVideoElement);ui.seek.disabled=busy||!(media instanceof HTMLVideoElement);ui.cancel.hidden=!busy||!isVideo||localBackend;ui.videoControls.hidden=!isVideo||!(media instanceof HTMLVideoElement);ui.outMeta.textContent=W+' × '+H+' px';$('phone').disabled=$('laptop').disabled=busy;if(!frame.naturalWidth)ui.png.disabled=ui.batch.disabled=ui.mp4.disabled=true;ui.empty.hidden=!!(media||fallbackFrame);ui.empty.innerHTML=i?'等待素材预览':'拖入素材<br>即可预览';}
+function updateActions(){const i=getCurrent(),isVideo=i?.kind==='video';ui.png.disabled=busy||!i||!(media||fallbackFrame);ui.png.textContent=device==='phone'?(isVideo?'下载当前帧透明 PNG':'下载透明 PNG'):(isVideo?'下载当前帧 PNG':'下载当前 PNG');syncCut();ui.batch.disabled=busy||!queue.some(x=>x.kind==='image');ui.clear.disabled=busy||!queue.length;ui.files.disabled=busy;ui.play.disabled=busy||!(media instanceof HTMLVideoElement);ui.seek.disabled=busy||!(media instanceof HTMLVideoElement);ui.cancel.hidden=!busy||!isVideo||localBackend;ui.videoControls.hidden=!isVideo||!(media instanceof HTMLVideoElement);ui.outMeta.textContent=W+' × '+H+' px';$('phone').disabled=$('laptop').disabled=busy;if(!frame.naturalWidth)ui.png.disabled=ui.batch.disabled=ui.mp4.disabled=true;ui.empty.hidden=!!(media||fallbackFrame);ui.empty.innerHTML=i?'等待素材预览':'拖入素材<br>即可预览';}
 function setBusy(on){busy=on;leftCut.disabled=rightCut.disabled=$('resetCut').disabled=on;updateActions();renderQueue()}
 function renderQueue(){ui.count.textContent=String(queue.length);ui.count.toggleAttribute('data-zero',!queue.length);ui.queue.replaceChildren();if(!queue.length){const el=document.createElement('div');el.className='small';el.textContent='添加素材后在这里切换。';ui.queue.append(el);return}queue.forEach((it,ix)=>{const el=document.createElement('div');el.className='item'+(ix===selected?' sel':'');el.tabIndex=0;el.role='button';el.setAttribute('aria-label','预览 '+it.file.name);const kind=document.createElement('span');kind.className='type';kind.textContent=it.kind==='video'?'视频':'图片';const nm=document.createElement('span');nm.className='filename';nm.textContent=it.file.name;nm.title=it.file.name;const del=document.createElement('button');del.className='remove';del.textContent='×';del.setAttribute('aria-label','移除 '+it.file.name);del.disabled=busy;del.onclick=e=>{e.stopPropagation();if(!busy)removeFile(ix)};el.onclick=()=>{if(!busy)select(ix)};el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();if(!busy)select(ix)}};el.append(kind,nm,del);ui.queue.append(el)})}
 function addFiles(list){if(busy)return;let start=queue.length;for(const file of list){let kind=fileKind(file);if(kind)queue.push({file,kind,url:URL.createObjectURL(file)})}renderQueue();if(queue.length>start)select(start);else status('没有识别出支持的图片或视频格式。','error');updateActions()}
@@ -263,25 +273,51 @@ document.addEventListener('paste',e=>{
 ui.drop.onclick=()=>{if(!busy)ui.files.click()};ui.drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!busy)ui.files.click()}};ui.files.onchange=()=>{addFiles(ui.files.files);ui.files.value=''};for(const event of ['dragover','dragenter'])ui.drop.addEventListener(event,e=>{e.preventDefault();if(!busy)ui.drop.classList.add('active')});for(const event of ['dragleave','drop'])ui.drop.addEventListener(event,e=>{e.preventDefault();ui.drop.classList.remove('active')});ui.drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));ui.clear.onclick=()=>{stopPreview();queue.forEach(i=>URL.revokeObjectURL(i.url));queue=[];selected=-1;runId++;renderQueue();redraw();updateActions();status('选择一张图片或一段视频开始。')};
 
 ui.play.onclick=()=>{if(!(media instanceof HTMLVideoElement))return;if(media.paused){media.muted=false;media.volume=1;const {a,b}=getCurrent().cut;if(media.currentTime<a||media.currentTime>=b-.015)media.currentTime=a;media.play().catch(e=>status(e.message,'error'))}else media.pause()};ui.seek.oninput=()=>{if(media instanceof HTMLVideoElement){media.pause();media.currentTime=Number(ui.seek.value);videoTime()}};
-function blobPNG(c){if(!frame.naturalWidth)throw Error('设备边框尚未就绪，请稍后重试。');return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(Error('PNG 导出失败。')),'image/png'))}
+function phonePNGSurface(source){
+ const out=document.createElement('canvas');
+ out.width=source.width;out.height=source.height;
+ const g=out.getContext('2d',{alpha:true,willReadFrequently:true});
+ // Render an opaque screen under the rim, without any photo, video or preview background.
+ // The same three-slice transform as draw() keeps the side buttons and curved edges intact.
+ draw(out,null,true);
+ if(out.width!==source.width||out.height!==source.height)throw Error('手机框尺寸不一致，请重新选择素材。');
+ // Only copy pixels inside the bezel. Recreate all exterior pixels from the clean device layer.
+ g.save();clipPhoneInterior(g,out.height);
+ g.drawImage(source,0,0);
+ g.restore();
+ const w=out.width,h=out.height;
+ if([[1,1],[w-2,1],[1,h-2],[w-2,h-2]].some(([x,y])=>g.getImageData(x,y,1,1).data[3]!==0))
+   throw Error('手机框外未能保持透明，请刷新后重新下载。');
+ return out;
+}
+function pngSuffix(){return device==='phone'?'_手机框_透明.png':suffix()+'.png'}
+function blobPNG(c){if(!frame.naturalWidth)throw Error('设备边框尚未就绪，请稍后重试。');const out=device==='phone'?phonePNGSurface(c):c;
+ return new Promise((res,rej)=>out.toBlob(b=>b?res(b):rej(Error('PNG 导出失败。')),'image/png'))}
 const mobile=matchMedia('(pointer:coarse), (max-width:800px)').matches;
 function download(blob,name){
 if(mobile){
  const dlg=$('saveBox'),link=$('saveFile'),share=$('shareFile'),pic=$('savedImg');
+ const isPhonePNG=device==='phone'&&blob.type==='image/png';
+ dlg.classList.toggle('phone-png',isPhonePNG);
+ link.textContent=isPhonePNG?'下载透明 PNG 原件':'下载文件';
+ link.classList.toggle('primary',isPhonePNG);
+ share.classList.toggle('primary',!isPhonePNG);
+ $('keepAlpha').textContent=isPhonePNG?'方格表示透明区域。请下载 PNG 原件后插入 PPT，避免截图或转存成 JPG。':'设备外侧已透明。请点「下载文件」保存 PNG 原件，避免截图或转成 JPG。';
  const url=URL.createObjectURL(blob),file=new File([blob],name,{type:blob.type.split(';')[0]});
  link.href=url;link.download=name;$('fileLabel').textContent=name;
  pic.hidden=!file.type.startsWith('image/');$('keepAlpha').hidden=pic.hidden;if(!pic.hidden)pic.src=url;
  share.hidden=true;try{share.hidden=!navigator.share||!navigator.canShare?.({files:[file]})}catch{}
  share.textContent=name.endsWith('.zip')?'分享文件':'分享或保存到相册';
- share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('fileLabel').textContent='请使用下方的下载文件按钮。'}};
+ if(isPhonePNG)share.textContent='分享 PNG 或存储到文件';
+ share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('fileLabel').textContent=isPhonePNG?'请点「下载透明 PNG 原件」。':'请使用下方的下载文件按钮。'}};
  $('closeBox').onclick=()=>dlg.close();dlg.onclose=()=>{pic.removeAttribute('src');link.removeAttribute('href');share.onclick=null;setTimeout(()=>URL.revokeObjectURL(url),60000)};
  dlg.showModal();return
 }
 let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-ui.png.onclick=async()=>{let i=getCurrent();if(!i||busy)return;try{if(media instanceof HTMLVideoElement)media.pause();redraw();const filename=nameOf(i.file)+(i.kind==='video'?'_帧_'+Math.round((media?.currentTime||0)*1000):'')+suffix()+'.png',token=runId;const b=await blobPNG(canvas);download(b,filename);if(token!==runId)return;status('透明背景 PNG 已生成，请保存原文件。','ok')}catch(e){status(e.message,'error')}};
+ui.png.onclick=async()=>{let i=getCurrent();if(!i||busy)return;try{if(media instanceof HTMLVideoElement)media.pause();redraw();const filename=nameOf(i.file)+(i.kind==='video'?'_帧_'+Math.round((media?.currentTime||0)*1000):'')+pngSuffix(),token=runId;const b=await blobPNG(canvas);download(b,filename);if(token!==runId)return;status('透明背景 PNG 已生成，请保存原文件。','ok')}catch(e){status(e.message,'error')}};
 const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0});function crc32(a){let c=0xffffffff;for(let v of a)c=crcTable[(c^v)&255]^(c>>>8);return(c^0xffffffff)>>>0}
 function zipStore(entries){let parts=[],central=[],offset=0,enc=new TextEncoder();for(let e of entries){let n=enc.encode(e.name),d=e.data,crc=crc32(d),local=new Uint8Array(30+n.length),v=new DataView(local.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,n.length,true);local.set(n,30);parts.push(local,d);let c=new Uint8Array(46+n.length),cv=new DataView(c.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x800,true);cv.setUint32(16,crc,true);cv.setUint32(20,d.length,true);cv.setUint32(24,d.length,true);cv.setUint16(28,n.length,true);cv.setUint32(42,offset,true);c.set(n,46);central.push(c);offset+=local.length+d.length}let end=new Uint8Array(22),ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,central.reduce((a,b)=>a+b.length,0),true);ev.setUint32(16,offset,true);return new Blob([...parts,...central,end],{type:'application/zip'})}
-ui.batch.onclick=async()=>{if(busy)return;const images=queue.filter(i=>i.kind==='image');if(!images.length)return;setBusy(true);try{let out=[],errors=[],temp=document.createElement('canvas');temp.width=W;temp.height=H;for(let j=0;j<images.length;j++){status('正在处理图片 '+(j+1)+' / '+images.length,'',j/images.length*100);try{let i=images[j],m=await loadImage(i.url);draw(temp,m);let b=await blobPNG(temp);out.push({name:String(j+1).padStart(2,'0')+'_'+nameOf(i.file)+suffix()+'.png',data:new Uint8Array(await b.arrayBuffer())})}catch(e){errors.push(images[j].file.name)}}if(!out.length)throw Error('没有成功导出的图片。');download(zipStore(out),suffix().slice(1)+'_'+out.length+'张PNG.zip');status('已生成 '+out.length+' 张独立 PNG'+(errors.length?'；未能处理：'+errors.join('、'):'。'),'ok',100)}catch(e){status(e.message,'error')}finally{setBusy(false)}};
+ui.batch.onclick=async()=>{if(busy)return;const images=queue.filter(i=>i.kind==='image');if(!images.length)return;setBusy(true);try{let out=[],errors=[],temp=document.createElement('canvas');temp.width=W;temp.height=H;for(let j=0;j<images.length;j++){status('正在处理图片 '+(j+1)+' / '+images.length,'',j/images.length*100);try{let i=images[j],m=await loadImage(i.url);draw(temp,m);let b=await blobPNG(temp);out.push({name:String(j+1).padStart(2,'0')+'_'+nameOf(i.file)+pngSuffix(),data:new Uint8Array(await b.arrayBuffer())})}catch(e){errors.push(images[j].file.name)}}if(!out.length)throw Error('没有成功导出的图片。');download(zipStore(out),suffix().slice(1)+'_'+out.length+'张PNG.zip');status('已生成 '+out.length+' 张独立 PNG'+(errors.length?'；未能处理：'+errors.join('、'):'。'),'ok',100)}catch(e){status(e.message,'error')}finally{setBusy(false)}};
 
 async function browserExport(i){
  const mime=supportedMP4();if(!mime)throw Error('此浏览器不支持 MP4 录制。请使用本地完整版。');
